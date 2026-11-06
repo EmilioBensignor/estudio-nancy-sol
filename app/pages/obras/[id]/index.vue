@@ -28,6 +28,7 @@
             <summary class="btn btn--primary" :aria-disabled="exportando">Exportar</summary>
             <div class="export-menu__panel">
               <button type="button" class="export-menu__item" @click="elegirExport('presupuesto')">Presupuesto</button>
+              <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', false)">Presupuesto sin valores</button>
               <button type="button" class="export-menu__item" @click="elegirExport('cobros')">Pagos recibidos</button>
               <button type="button" class="export-menu__item" @click="elegirExport('pagos')">Pagos a proveedores</button>
               <div class="export-menu__sep"></div>
@@ -556,6 +557,7 @@
         :items="itemsExport"
         :mostrar-proveedor="mostrarProveedor"
         :mostrar-subtotales="mostrarSubtotales"
+        :mostrar-montos="mostrarMontos"
         :pagado="totalCobros"
       />
       <DocumentoReporte
@@ -950,6 +952,8 @@ const editandoItemId = ref(null)
 const mostrarProveedor = ref(false)
 // Interno siempre muestra subtotales por rubro; el switch controla solo el PDF.
 const mostrarSubtotales = ref(false)
+// Lo define la opción elegida en Exportar: sin valores, el PDF no lleva ningún monto.
+const mostrarMontos = ref(true)
 // costo = valor proveedor [interno]; adicional = sobreprecio sobre el costo (switch);
 // valor presupuesto = costo + adicional; valor final = lo que paga el cliente (default = presupuesto).
 const formItemVacio = () => ({ proveedorId: '', rubro: '', detalle: '', costo: '', adicionalOn: false, adicional: '', valor: '', notas: '', incluido: true })
@@ -1371,7 +1375,7 @@ async function exportarDoc(tipo) {
   const tituloOriginal = document.title
   const base = obra.value?.slug || obra.value?.nombre_direccion || 'reporte'
   const sufijo = {
-    presupuesto: 'presupuesto',
+    presupuesto: mostrarMontos.value ? 'presupuesto' : 'presupuesto-sin-valores',
     cobros: 'pagos-recibidos',
     pagos: 'pagos-proveedores',
     proveedor: `proveedor-${proveedorReporte.value?.nombre || ''}`,
@@ -1401,8 +1405,9 @@ function onClickFuera(e) {
 }
 onMounted(() => document.addEventListener('click', onClickFuera))
 onBeforeUnmount(() => document.removeEventListener('click', onClickFuera))
-function elegirExport(tipo) {
+function elegirExport(tipo, conMontos = true) {
   cerrarMenu()
+  mostrarMontos.value = conMontos
   exportarDoc(tipo)
 }
 function exportarProveedor(id) {

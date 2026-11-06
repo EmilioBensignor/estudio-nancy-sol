@@ -27,12 +27,12 @@
 
     <table class="doc__table">
       <thead>
-        <tr class="doc__page-gap" aria-hidden="true"><th :colspan="mostrarProveedor ? 4 : 3"></th></tr>
+        <tr class="doc__page-gap" aria-hidden="true"><th :colspan="totalColumnas"></th></tr>
         <tr>
           <th class="col-rubro">Rubro</th>
           <th v-if="mostrarProveedor" class="col-prov">Proveedor</th>
           <th class="col-detalle">Detalle</th>
-          <th class="col-num">Valor</th>
+          <th v-if="mostrarMontos" class="col-num">Valor</th>
         </tr>
       </thead>
       <tbody>
@@ -41,7 +41,7 @@
             <td class="col-rubro">{{ fila.it.rubro?.nombre || '—' }}</td>
             <td v-if="mostrarProveedor" class="col-prov">{{ fila.it.proveedor?.nombre || '—' }}</td>
             <td class="col-detalle">{{ fila.it.detalle }}</td>
-            <td class="col-num mono">{{ fila.it.incluido ? fmt(fila.it.valor_final_ars) : '' }}</td>
+            <td v-if="mostrarMontos" class="col-num mono">{{ fila.it.incluido ? fmt(fila.it.valor_final_ars) : '' }}</td>
           </tr>
           <tr v-else class="doc__subtotal">
             <td :colspan="mostrarProveedor ? 3 : 2" class="doc__subtotal-label">Subtotal {{ fila.rubro }}</td>
@@ -49,7 +49,7 @@
           </tr>
         </template>
       </tbody>
-      <tbody class="doc__totales">
+      <tbody v-if="mostrarMontos" class="doc__totales">
         <tr>
           <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Subtotal</td>
           <td class="col-num mono">{{ fmt(totalValor) }}</td>
@@ -74,7 +74,7 @@
         </template>
       </tbody>
       <tfoot>
-        <tr class="doc__page-gap" aria-hidden="true"><td :colspan="mostrarProveedor ? 4 : 3"></td></tr>
+        <tr class="doc__page-gap" aria-hidden="true"><td :colspan="totalColumnas"></td></tr>
       </tfoot>
     </table>
 
@@ -100,6 +100,8 @@ const props = defineProps({
   items: { type: Array, default: () => [] },
   mostrarProveedor: { type: Boolean, default: false },
   mostrarSubtotales: { type: Boolean, default: false },
+  // Apagado: saca la columna Valor, los subtotales y los totales. Los datos no se tocan.
+  mostrarMontos: { type: Boolean, default: true },
   // Cobros del cliente en ARS: si hay, el pie suma "Pagado a cuenta" y "Saldo"
   pagado: { type: Number, default: 0 },
 })
@@ -116,10 +118,12 @@ const itemsOrdenados = computed(() =>
 
 // Filas con subtotal por rubro intercalado; sin subtotales queda solo la lista de items.
 const filas = computed(() =>
-  props.mostrarSubtotales
+  props.mostrarSubtotales && props.mostrarMontos
     ? agruparPorRubro(itemsOrdenados.value)
     : itemsOrdenados.value.map((it) => ({ tipo: 'item', it })),
 )
+
+const totalColumnas = computed(() => 2 + Number(props.mostrarProveedor) + Number(props.mostrarMontos))
 
 const hoy = new Date()
 const fechaEmision = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`

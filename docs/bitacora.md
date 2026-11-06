@@ -120,3 +120,11 @@ Pedido del estudio: listar tareas sin valorizar y cargar el valor en un solo ít
 | Tablas compactas | `.table` a 14px y filas de 6px de padding, para ver más renglones (pedido del estudio). Es la única excepción al mínimo de 16px |
 | Rubro y proveedor sin repetir | Si el renglón repite rubro y proveedor del anterior, quedan en blanco y sin borde entre los dos (`row--repite`) |
 | Carga de corrido | Después de un alta el form queda abierto con el mismo rubro y proveedor, y el foco en el costo |
+
+---
+
+## Presupuesto sin valores en el PDF (2026-11-06)
+
+| Cambio | Detalle |
+|---|---|
+| Exportar → "Presupuesto sin valores" | El PDF sale sin la columna Valor, sin subtotales y sin el bloque de totales. Lo cargado no cambia y no hace falta poner cada ítem en 1 |
