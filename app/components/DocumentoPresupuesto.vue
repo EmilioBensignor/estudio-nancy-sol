@@ -32,7 +32,7 @@
           <th class="col-rubro">Rubro</th>
           <th v-if="mostrarProveedor" class="col-prov">Proveedor</th>
           <th class="col-detalle">Detalle</th>
-          <th v-if="mostrarMontos" class="col-num">Valor</th>
+          <th v-if="conTotales" class="col-num">{{ conValores ? 'Valor' : '' }}</th>
         </tr>
       </thead>
       <tbody>
@@ -41,7 +41,7 @@
             <td class="col-rubro">{{ fila.it.rubro?.nombre || '—' }}</td>
             <td v-if="mostrarProveedor" class="col-prov">{{ fila.it.proveedor?.nombre || '—' }}</td>
             <td class="col-detalle">{{ fila.it.detalle }}</td>
-            <td v-if="mostrarMontos" class="col-num mono">{{ fila.it.incluido ? fmt(fila.it.valor_final_ars) : '' }}</td>
+            <td v-if="conTotales" class="col-num mono">{{ conValores && fila.it.incluido ? fmt(fila.it.valor_final_ars) : '' }}</td>
           </tr>
           <tr v-else class="doc__subtotal">
             <td :colspan="mostrarProveedor ? 3 : 2" class="doc__subtotal-label">Subtotal {{ fila.rubro }}</td>
@@ -49,13 +49,13 @@
           </tr>
         </template>
       </tbody>
-      <tbody v-if="mostrarMontos" class="doc__totales">
+      <tbody v-if="conTotales" class="doc__totales">
         <tr>
           <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Subtotal</td>
           <td class="col-num mono">{{ fmt(totalValor) }}</td>
         </tr>
         <tr>
-          <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Honorarios 15%</td>
+          <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">{{ labelHonorarios(obra) }}</td>
           <td class="col-num mono">{{ fmt(totalHonorarios) }}</td>
         </tr>
         <tr>
@@ -93,18 +93,21 @@
 // Documento imprimible del presupuesto para el cliente.
 // SOLO columnas F–K (rubro, detalle, valor, honorarios, total). Nunca costo ni ganancia.
 // Se renderiza oculto en el detalle de obra; al imprimir (@media print) queda solo esta hoja.
-import { fmtArs as fmt, agruparPorRubro } from '~/composables/useFormato'
+import { fmtArs as fmt, agruparPorRubro, labelHonorarios } from '~/composables/useFormato'
 
 const props = defineProps({
   obra: { type: Object, default: null },
   items: { type: Array, default: () => [] },
   mostrarProveedor: { type: Boolean, default: false },
   mostrarSubtotales: { type: Boolean, default: false },
-  // Apagado: saca la columna Valor, los subtotales y los totales. Los datos no se tocan.
-  mostrarMontos: { type: Boolean, default: true },
+  // 'todos': valor por ítem y totales. 'totales': solo el pie. 'ninguno': sin ningún monto.
+  montos: { type: String, default: 'todos' },
   // Cobros del cliente en ARS: si hay, el pie suma "Pagado a cuenta" y "Saldo"
   pagado: { type: Number, default: 0 },
 })
+
+const conValores = computed(() => props.montos === 'todos')
+const conTotales = computed(() => props.montos !== 'ninguno')
 
 // La view devuelve los items por fecha; para agrupar por rubro hay que ordenarlos
 // primero (si no, un rubro intercalado parte el grupo y el subtotal da mal).
@@ -118,12 +121,12 @@ const itemsOrdenados = computed(() =>
 
 // Filas con subtotal por rubro intercalado; sin subtotales queda solo la lista de items.
 const filas = computed(() =>
-  props.mostrarSubtotales && props.mostrarMontos
+  props.mostrarSubtotales && conValores.value
     ? agruparPorRubro(itemsOrdenados.value)
     : itemsOrdenados.value.map((it) => ({ tipo: 'item', it })),
 )
 
-const totalColumnas = computed(() => 2 + Number(props.mostrarProveedor) + Number(props.mostrarMontos))
+const totalColumnas = computed(() => 2 + Number(props.mostrarProveedor) + Number(conTotales.value))
 
 const hoy = new Date()
 const fechaEmision = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`

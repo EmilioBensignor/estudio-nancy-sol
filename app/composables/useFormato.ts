@@ -46,3 +46,8 @@ export function agruparPorRubro(items: any[]): any[] {
   cerrar()
   return filas
 }
+
+// Etiqueta del honorario: con monto fijo no lleva porcentaje.
+export function labelHonorarios(obra: any): string {
+  return obra?.honorario_fijo != null ? 'Honorarios' : 'Honorarios 15%'
+}

@@ -12,7 +12,7 @@ El historial completo está en `supabase/migrations/` (22 archivos, mismas versi
 | `rubros` | Catálogo editable (se crea al vuelo desde `RubroCombo`) | `nombre` único |
 | `clientes` | Hoja Data del Excel | `nombre`, `sobrenombre`, `telefono`, `email`, `cuit` |
 | `proveedores` | Hoja Data del Excel | `nombre`, `rubro_id` (FK), `cuit` |
-| `obras` | Una por Excel | `slug` único, `estado`, `honorario_override`, `retira_*`, `split_*_override`, `tipo_cambio_fallback` |
+| `obras` | Una por Excel | `slug` único, `estado`, `honorario_override`, `honorario_fijo`, `retira_*`, `split_*_override`, `tipo_cambio_fallback` |
 | `presupuesto_items` | Hoja Presupuesto, solo inputs | `valor_proveedor` + `moneda_proveedor` + `tc_proveedor`, `valor_presupuesto`, `valor_final` + `moneda` + `tc_item` |
 | `movimientos_caja` | Cobros y pagos | `tipo` (`cobro_cliente`/`pago_proveedor`), `monto` positivo, `moneda`, `tipo_cambio`, `medio_pago` |
 | `retiros` | Retiros de las socias | `monto_nancy`, `monto_sol`, `monto_jessica`, `moneda`, `tipo_cambio` |
@@ -43,7 +43,9 @@ Solana: el front ya no las usa y calcula los objetivos por socia (ver Retiros).
 
 - **Montos en moneda nativa + TC de la transacción.** Todo se consolida en ARS multiplicando por
   `tipo_cambio`. USD en caja es siempre efectivo (la UI oculta el medio de pago).
-- **Honorario** = `valor_final × honorario` (15% por defecto, override por obra).
+- **Honorario** = `valor_final × honorario` (15% por defecto, override por obra). Con
+  `obras.honorario_fijo` (ARS) el honorario es ese monto, prorrateado entre los ítems incluidos según
+  su valor final; sin ítems con valor da 0.
 - **Total al cliente** = `valor_final × (1 + honorario)`.
 - **Adicional** = `valor_presupuesto − valor_proveedor`. Es una reserva (cubre IVA de proveedores
   grandes), no ganancia de las socias.
@@ -88,3 +90,4 @@ Solana: el front ya no las usa y calcula los objetivos por socia (ver Retiros).
 | 019 | `obras.slug` para las URLs |
 | 020 | Convergencia con techo = honorario 15% |
 | 021 (`020_retiros_jessica` en la base) | Jessica, switches por obra, `monto_jessica` en las views |
+| 024 | `obras.honorario_fijo`: honorario con monto fijo, prorrateado en `v_presupuesto_items` |

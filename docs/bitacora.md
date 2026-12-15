@@ -2,6 +2,13 @@
 
 Cambios ya aplicados, del más nuevo al más viejo. No es contexto de arranque: se lee cuando el tema vuelve. Las reglas vigentes viven en `CLAUDE.md`.
 
+## Honorario fijo y PDF solo con totales (2026-12-15)
+
+Pedido de Nancy para Paraguay.
+
+- **Honorario fijo**: en Configuración se elige porcentaje o monto fijo en pesos. Se guarda en `obras.honorario_fijo` (migración 024) y `v_presupuesto_items` lo prorratea entre los ítems, así Control, saldos y retiros lo toman sin cambios. La etiqueta pasa de "Honorarios 15%" a "Honorarios".
+- **Exportar → Presupuesto solo con totales**: sin valor por ítem ni subtotales por rubro, con Subtotal, Honorarios y Total (más Pagado a cuenta y Saldo si hay cobros).
+
 ## Montos con fórmula, estilo Excel (2026-10-28)
 
 Pedido de Nancy: cargar un valor con fórmula y verla al pasar por el renglón, como en el Excel. Los tres casos que nombró: sumarle IVA, unitario por cantidad y sumatoria de varios ítems.

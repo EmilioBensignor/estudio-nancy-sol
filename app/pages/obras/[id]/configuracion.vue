@@ -45,6 +45,16 @@
         </div>
         <div class="fields">
           <div class="field-group">
+            <label class="label">Tipo de honorario</label>
+            <SelectField v-model="form.tipoHonorario" :options="opcionesHonorario" @update:model-value="delete errors.honorario" />
+          </div>
+          <div v-if="form.tipoHonorario === 'fijo'" class="field-group">
+            <label class="label">Honorario ($)</label>
+            <MontoField v-model="form.honorarioFijo" :class="{ 'field--error': errors.honorario }" @input="delete errors.honorario" />
+            <span v-if="errors.honorario" class="field-error">{{ errors.honorario }}</span>
+            <span v-else class="hint">En pesos. No cambia aunque cambien los ítems.</span>
+          </div>
+          <div v-else class="field-group">
             <label class="label">Honorario (%)</label>
             <input v-model="form.honorario" type="number" step="1" class="field field--num" />
             <span class="hint">Por defecto 15%. Aplica a toda la obra.</span>
@@ -115,7 +125,9 @@ const cargando = ref(true)
 const form = reactive({
   nombre: '',
   estado: 'activa',
+  tipoHonorario: 'porcentaje',
   honorario: '15',
+  honorarioFijo: '',
   retira: { nancy: true, sol: true, jessica: false },
   split: { nancy: '50', sol: '50', jessica: '0' },
 })
@@ -136,6 +148,11 @@ const opcionesEstado = [
   { value: 'finalizada', label: 'Finalizada' },
 ]
 
+const opcionesHonorario = [
+  { value: 'porcentaje', label: 'Porcentaje' },
+  { value: 'fijo', label: 'Monto fijo' },
+]
+
 const errors = reactive({})
 const guardando = ref(false)
 const errorGuardar = ref('')
@@ -154,6 +171,10 @@ onMounted(async () => {
     form.estado = o.estado
     // Si la obra tiene override usa ese, sino muestra el default de settings
     form.honorario = aPct(o.honorario_override, aPct(settings?.honorario_default, '15'))
+    if (o.honorario_fijo != null) {
+      form.tipoHonorario = 'fijo'
+      form.honorarioFijo = String(o.honorario_fijo)
+    }
     SOCIAS.forEach((s) => { form.retira[s.key] = !!o[`retira_${s.key}`] })
     form.split.nancy = aPct(o.split_nancy_override, aPct(settings?.target_reparto_nancy, '50'))
     form.split.sol = aPct(o.split_sol_override, aPct(settings?.target_reparto_sol, '50'))
@@ -209,6 +230,9 @@ async function eliminar() {
 async function guardar() {
   Object.keys(errors).forEach((k) => delete errors[k])
   if (!form.nombre.trim()) errors.nombre = 'Ingresá el nombre de la obra.'
+  const esFijo = form.tipoHonorario === 'fijo'
+  const honorarioFijo = esFijo ? evaluarFormula(form.honorarioFijo) : null
+  if (esFijo && !(honorarioFijo > 0)) errors.honorario = 'Ingresá un monto mayor a cero.'
   if (!activas.value.length) errors.split = 'Tiene que retirar al menos una persona.'
   else if (activas.value.reduce((a, s) => a + Number(form.split[s.key]), 0) !== 100) errors.split = 'El reparto debe sumar 100%.'
   if (Object.keys(errors).length) return
@@ -220,6 +244,7 @@ async function guardar() {
       nombre_direccion: form.nombre.trim(),
       estado: form.estado,
       honorario_override: form.honorario ? Number(form.honorario) / 100 : null,
+      honorario_fijo: honorarioFijo,
       ...Object.fromEntries(
         SOCIAS.flatMap((s) => [
           [`retira_${s.key}`, form.retira[s.key]],

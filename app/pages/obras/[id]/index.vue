@@ -28,7 +28,8 @@
             <summary class="btn btn--primary" :aria-disabled="exportando">Exportar</summary>
             <div class="export-menu__panel">
               <button type="button" class="export-menu__item" @click="elegirExport('presupuesto')">Presupuesto</button>
-              <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', false)">Presupuesto sin valores</button>
+              <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', 'totales')">Presupuesto solo con totales</button>
+              <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', 'ninguno')">Presupuesto sin valores</button>
               <button type="button" class="export-menu__item" @click="elegirExport('cobros')">Pagos recibidos</button>
               <button type="button" class="export-menu__item" @click="elegirExport('pagos')">Pagos a proveedores</button>
               <div class="export-menu__sep"></div>
@@ -367,7 +368,7 @@
               <td></td>
             </tr>
             <tr>
-              <td colspan="3" class="cell-total-label">Honorarios 15%</td>
+              <td colspan="3" class="cell-total-label">{{ labelHonorarios(obra) }}</td>
               <td class="num monto monto--accent">{{ fmt(totalHonorarios) }}</td>
               <td></td>
             </tr>
@@ -463,7 +464,7 @@
           <span class="eyebrow">Reparto entre socias</span>
           <div class="reparto__stats">
             <span class="reparto__stat">Disponible <strong class="monto" :class="esPositivo(cvg.disponible_retiro_ars) ? 'monto--pos' : 'monto--neg'">{{ fmt(cvg.disponible_retiro_ars) }}</strong></span>
-            <span class="reparto__stat">Honorarios 15% <strong class="monto">{{ fmt(cvg.ganancia_cobrada_ars) }}</strong></span>
+            <span class="reparto__stat">{{ labelHonorarios(obra) }} <strong class="monto">{{ fmt(cvg.ganancia_cobrada_ars) }}</strong></span>
           </div>
         </div>
 
@@ -557,7 +558,7 @@
         :items="itemsExport"
         :mostrar-proveedor="mostrarProveedor"
         :mostrar-subtotales="mostrarSubtotales"
-        :mostrar-montos="mostrarMontos"
+        :montos="montosExport"
         :pagado="totalCobros"
       />
       <DocumentoReporte
@@ -608,7 +609,7 @@
 </template>
 
 <script setup>
-import { fmtArs as fmt, fmtUsd, fmtFecha, agruparPorRubro } from '~/composables/useFormato'
+import { fmtArs as fmt, fmtUsd, fmtFecha, agruparPorRubro, labelHonorarios } from '~/composables/useFormato'
 import { SOCIAS, sociasDeObra } from '~/composables/useSocias'
 
 const route = useRoute()
@@ -952,8 +953,8 @@ const editandoItemId = ref(null)
 const mostrarProveedor = ref(false)
 // Interno siempre muestra subtotales por rubro; el switch controla solo el PDF.
 const mostrarSubtotales = ref(false)
-// Lo define la opción elegida en Exportar: sin valores, el PDF no lleva ningún monto.
-const mostrarMontos = ref(true)
+// Qué montos lleva el PDF, según la opción elegida en Exportar: 'todos' | 'totales' | 'ninguno'.
+const montosExport = ref('todos')
 // costo = valor proveedor [interno]; adicional = sobreprecio sobre el costo (switch);
 // valor presupuesto = costo + adicional; valor final = lo que paga el cliente (default = presupuesto).
 const formItemVacio = () => ({ proveedorId: '', rubro: '', detalle: '', costo: '', adicionalOn: false, adicional: '', valor: '', notas: '', incluido: true })
@@ -1375,7 +1376,7 @@ async function exportarDoc(tipo) {
   const tituloOriginal = document.title
   const base = obra.value?.slug || obra.value?.nombre_direccion || 'reporte'
   const sufijo = {
-    presupuesto: mostrarMontos.value ? 'presupuesto' : 'presupuesto-sin-valores',
+    presupuesto: { todos: 'presupuesto', totales: 'presupuesto-totales', ninguno: 'presupuesto-sin-valores' }[montosExport.value],
     cobros: 'pagos-recibidos',
     pagos: 'pagos-proveedores',
     proveedor: `proveedor-${proveedorReporte.value?.nombre || ''}`,
@@ -1405,9 +1406,9 @@ function onClickFuera(e) {
 }
 onMounted(() => document.addEventListener('click', onClickFuera))
 onBeforeUnmount(() => document.removeEventListener('click', onClickFuera))
-function elegirExport(tipo, conMontos = true) {
+function elegirExport(tipo, montos = 'todos') {
   cerrarMenu()
-  mostrarMontos.value = conMontos
+  montosExport.value = montos
   exportarDoc(tipo)
 }
 function exportarProveedor(id) {
