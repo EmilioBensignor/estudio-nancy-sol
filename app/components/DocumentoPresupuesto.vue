@@ -50,11 +50,11 @@
         </template>
       </tbody>
       <tbody v-if="conTotales" class="doc__totales">
-        <tr>
+        <tr v-if="!sinHonorarios(obra)">
           <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Subtotal</td>
           <td class="col-num mono">{{ fmt(totalValor) }}</td>
         </tr>
-        <tr>
+        <tr v-if="!sinHonorarios(obra)">
           <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">{{ labelHonorarios(obra) }}</td>
           <td class="col-num mono">{{ fmt(totalHonorarios) }}</td>
         </tr>
@@ -93,7 +93,7 @@
 // Documento imprimible del presupuesto para el cliente.
 // SOLO columnas F–K (rubro, detalle, valor, honorarios, total). Nunca costo ni ganancia.
 // Se renderiza oculto en el detalle de obra; al imprimir (@media print) queda solo esta hoja.
-import { fmtArs as fmt, agruparPorRubro, labelHonorarios } from '~/composables/useFormato'
+import { fmtArs as fmt, agruparPorRubro, labelHonorarios, sinHonorarios } from '~/composables/useFormato'
 
 const props = defineProps({
   obra: { type: Object, default: null },

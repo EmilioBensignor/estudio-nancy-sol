@@ -54,7 +54,7 @@
             <span v-if="errors.honorario" class="field-error">{{ errors.honorario }}</span>
             <span v-else class="hint">En pesos. No cambia aunque cambien los ítems.</span>
           </div>
-          <div v-else class="field-group">
+          <div v-else-if="form.tipoHonorario === 'porcentaje'" class="field-group">
             <label class="label">Honorario (%)</label>
             <input v-model="form.honorario" type="number" step="1" class="field field--num" />
             <span class="hint">Por defecto 15%. Aplica a toda la obra.</span>
@@ -114,6 +114,7 @@
 
 <script setup>
 import { SOCIAS, repartoParejo } from '~/composables/useSocias'
+import { sinHonorarios } from '~/composables/useFormato'
 
 const route = useRoute()
 const { getObra, actualizarObra, getSettings, contarUsosDeObra, eliminarObra } = useDb()
@@ -151,6 +152,7 @@ const opcionesEstado = [
 const opcionesHonorario = [
   { value: 'porcentaje', label: 'Porcentaje' },
   { value: 'fijo', label: 'Monto fijo' },
+  { value: 'sin', label: 'Sin honorarios' },
 ]
 
 const errors = reactive({})
@@ -171,6 +173,10 @@ onMounted(async () => {
     form.estado = o.estado
     // Si la obra tiene override usa ese, sino muestra el default de settings
     form.honorario = aPct(o.honorario_override, aPct(settings?.honorario_default, '15'))
+    if (sinHonorarios(o)) {
+      form.tipoHonorario = 'sin'
+      form.honorario = aPct(settings?.honorario_default, '15')
+    }
     if (o.honorario_fijo != null) {
       form.tipoHonorario = 'fijo'
       form.honorarioFijo = String(o.honorario_fijo)
@@ -243,7 +249,7 @@ async function guardar() {
     await actualizarObra(obra.value.id, {
       nombre_direccion: form.nombre.trim(),
       estado: form.estado,
-      honorario_override: form.honorario ? Number(form.honorario) / 100 : null,
+      honorario_override: form.tipoHonorario === 'sin' ? 0 : form.honorario ? Number(form.honorario) / 100 : null,
       honorario_fijo: honorarioFijo,
       ...Object.fromEntries(
         SOCIAS.flatMap((s) => [

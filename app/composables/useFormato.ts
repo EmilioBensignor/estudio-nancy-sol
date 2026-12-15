@@ -47,7 +47,12 @@ export function agruparPorRubro(items: any[]): any[] {
   return filas
 }
 
-// Etiqueta del honorario: con monto fijo no lleva porcentaje.
+// Obra sin honorarios en el presupuesto (porcentaje en 0): se cobran por afuera.
+export function sinHonorarios(obra: any): boolean {
+  return obra?.honorario_fijo == null && obra?.honorario_override != null && Number(obra.honorario_override) === 0
+}
+
+// Etiqueta del honorario: con monto fijo o sin honorarios no lleva porcentaje.
 export function labelHonorarios(obra: any): string {
-  return obra?.honorario_fijo != null ? 'Honorarios' : 'Honorarios 15%'
+  return obra?.honorario_fijo != null || sinHonorarios(obra) ? 'Honorarios' : 'Honorarios 15%'
 }

@@ -362,12 +362,12 @@
             </template>
           </tbody>
           <tfoot>
-            <tr>
+            <tr v-if="!sinHonorarios(obra)">
               <td colspan="3" class="cell-total-label">Subtotal</td>
               <td class="num monto">{{ fmt(totalValorFinal) }}</td>
               <td></td>
             </tr>
-            <tr>
+            <tr v-if="!sinHonorarios(obra)">
               <td colspan="3" class="cell-total-label">{{ labelHonorarios(obra) }}</td>
               <td class="num monto monto--accent">{{ fmt(totalHonorarios) }}</td>
               <td></td>
@@ -609,7 +609,7 @@
 </template>
 
 <script setup>
-import { fmtArs as fmt, fmtUsd, fmtFecha, agruparPorRubro, labelHonorarios } from '~/composables/useFormato'
+import { fmtArs as fmt, fmtUsd, fmtFecha, agruparPorRubro, labelHonorarios, sinHonorarios } from '~/composables/useFormato'
 import { SOCIAS, sociasDeObra } from '~/composables/useSocias'
 
 const route = useRoute()

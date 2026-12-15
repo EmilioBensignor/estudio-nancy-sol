@@ -7,6 +7,7 @@ Cambios ya aplicados, del más nuevo al más viejo. No es contexto de arranque: 
 Pedido de Nancy para Paraguay.
 
 - **Honorario fijo**: en Configuración se elige porcentaje o monto fijo en pesos. Se guarda en `obras.honorario_fijo` (migración 024) y `v_presupuesto_items` lo prorratea entre los ítems, así Control, saldos y retiros lo toman sin cambios. La etiqueta pasa de "Honorarios 15%" a "Honorarios".
+- **Sin honorarios**: tercera opción de Configuración, la que va en Paraguay porque los honorarios son fijos en dólares y se cobran por afuera. Guarda `honorario_override = 0`: pantalla y PDF muestran solo el Total, y en Control y Retiros el honorario cuenta 0.
 - **Exportar → Presupuesto solo con totales**: sin valor por ítem ni subtotales por rubro, con Subtotal, Honorarios y Total (más Pagado a cuenta y Saldo si hay cobros).
 
 ## Montos con fórmula, estilo Excel (2026-10-28)
