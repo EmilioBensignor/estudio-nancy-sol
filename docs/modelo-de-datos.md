@@ -12,7 +12,7 @@ El historial completo está en `supabase/migrations/` (22 archivos, mismas versi
 | `rubros` | Catálogo editable (se crea al vuelo desde `RubroCombo`) | `nombre` único |
 | `clientes` | Hoja Data del Excel | `nombre`, `sobrenombre`, `telefono`, `email`, `cuit` |
 | `proveedores` | Hoja Data del Excel | `nombre`, `rubro_id` (FK), `cuit` |
-| `obras` | Una por Excel | `slug` único, `estado`, `honorario_override`, `honorario_fijo`, `retira_*`, `split_*_override`, `tipo_cambio_fallback` |
+| `obras` | Una por Excel | `slug` único, `estado`, `honorario_override`, `honorario_fijo`, `solo_honorarios`, `retira_*`, `split_*_override`, `tipo_cambio_fallback` |
 | `presupuesto_items` | Hoja Presupuesto, solo inputs | `valor_proveedor` + `moneda_proveedor` + `tc_proveedor`, `valor_presupuesto`, `valor_final` + `moneda` + `tc_item` |
 | `movimientos_caja` | Cobros y pagos | `tipo` (`cobro_cliente`/`pago_proveedor`), `monto` positivo, `moneda`, `tipo_cambio`, `medio_pago` |
 | `retiros` | Retiros de las socias | `monto_nancy`, `monto_sol`, `monto_jessica`, `moneda`, `tipo_cambio` |
@@ -91,3 +91,4 @@ Solana: el front ya no las usa y calcula los objetivos por socia (ver Retiros).
 | 020 | Convergencia con techo = honorario 15% |
 | 021 (`020_retiros_jessica` en la base) | Jessica, switches por obra, `monto_jessica` en las views |
 | 024 | `obras.honorario_fijo`: honorario con monto fijo, prorrateado en `v_presupuesto_items` |
+| 025 | `obras.solo_honorarios`: obra con montos netos, sin rubro, proveedor ni porcentaje |

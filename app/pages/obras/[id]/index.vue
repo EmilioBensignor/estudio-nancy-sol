@@ -28,18 +28,22 @@
             <summary class="btn btn--primary" :aria-disabled="exportando">Exportar</summary>
             <div class="export-menu__panel">
               <button type="button" class="export-menu__item" @click="elegirExport('presupuesto')">Presupuesto</button>
-              <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', 'totales')">Presupuesto solo con totales</button>
-              <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', 'ninguno')">Presupuesto sin valores</button>
+              <template v-if="!soloHonorarios">
+                <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', 'totales')">Presupuesto solo con totales</button>
+                <button type="button" class="export-menu__item" @click="elegirExport('presupuesto', 'ninguno')">Presupuesto sin valores</button>
+              </template>
               <button type="button" class="export-menu__item" @click="elegirExport('cobros')">Pagos recibidos</button>
-              <button type="button" class="export-menu__item" @click="elegirExport('pagos')">Pagos a proveedores</button>
-              <div class="export-menu__sep"></div>
-              <span class="export-menu__label">Detalle de proveedor</span>
-              <SelectField
-                v-model="proveedorReporteId"
-                :options="opcionesProveedor"
-                placeholder="Elegí proveedor"
-                @update:model-value="exportarProveedor"
-              />
+              <template v-if="!soloHonorarios">
+                <button type="button" class="export-menu__item" @click="elegirExport('pagos')">Pagos a proveedores</button>
+                <div class="export-menu__sep"></div>
+                <span class="export-menu__label">Detalle de proveedor</span>
+                <SelectField
+                  v-model="proveedorReporteId"
+                  :options="opcionesProveedor"
+                  placeholder="Elegí proveedor"
+                  @update:model-value="exportarProveedor"
+                />
+              </template>
             </div>
           </details>
         </div>
@@ -47,7 +51,7 @@
     </header>
 
     <!-- Bloque de control contable (Excel, hoja Caja). Las 5 líneas deben sumar 0. -->
-    <div class="control">
+    <div v-if="!soloHonorarios" class="control">
       <div class="control__rows">
         <div class="control__row">
           <span class="control__label">Saldo a cobrar del cliente</span>
@@ -193,7 +197,7 @@
     <div v-else-if="tab === 'presupuesto'" class="tabpanel">
       <section ref="panelPresupuesto" class="panel panel--presupuesto">
         <div class="panel__head split">
-          <span class="eyebrow">Ítems del presupuesto</span>
+          <span class="eyebrow">{{ soloHonorarios ? 'Honorarios' : 'Ítems del presupuesto' }}</span>
           <div class="panel__head-actions">
             <div class="zoom-select">
               <SelectField v-model="zoom" :options="opcionesZoom" />
@@ -201,13 +205,13 @@
             <button type="button" class="btn btn--secondary btn--sm" @click="togglePantallaCompleta">
               {{ pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa' }}
             </button>
-            <div class="toggle-prov">
+            <div v-if="!soloHonorarios" class="toggle-prov">
               <span>Proveedor en PDF</span>
               <button type="button" class="switch" :class="{ 'switch--on': mostrarProveedor }" role="switch" :aria-checked="mostrarProveedor" @click="mostrarProveedor = !mostrarProveedor">
                 <span class="switch__knob"></span>
               </button>
             </div>
-            <div class="toggle-prov">
+            <div v-if="!soloHonorarios" class="toggle-prov">
               <span>Subtotales en PDF</span>
               <button type="button" class="switch" :class="{ 'switch--on': mostrarSubtotales }" role="switch" :aria-checked="mostrarSubtotales" @click="mostrarSubtotales = !mostrarSubtotales">
                 <span class="switch__knob"></span>
@@ -225,7 +229,7 @@
 
         <form v-if="itemFormOpen" class="item-form" @submit.prevent="agregarItem">
           <!-- Rubro + proveedor (autocompleta rubro) -->
-          <div class="item-form__row item-form__row--2">
+          <div v-if="!soloHonorarios" class="item-form__row item-form__row--2">
             <div class="field-group">
               <label class="label">Rubro</label>
               <RubroCombo v-model="formItem.rubro" placeholder="Ej: Albañilería" :invalid="!!errItem.rubro" @update:model-value="delete errItem.rubro" />
@@ -240,7 +244,7 @@
           <div v-if="modoVarios" class="varios">
             <div class="varios__fila">
               <span class="label">Detalle</span>
-              <span class="label">Valor final</span>
+              <span class="label">{{ soloHonorarios ? 'Monto' : 'Valor final' }}</span>
             </div>
             <div v-for="(fila, i) in filasVarios" :key="fila.key" class="varios__fila">
               <input v-model="fila.detalle" :data-varios="`d${i}`" type="text" class="field" placeholder="Ej: Silla" @keydown.enter.prevent="enfocarVarios(`v${i}`)" />
@@ -249,13 +253,20 @@
             </div>
             <span v-if="errItem.varios" class="field-error">{{ errItem.varios }}</span>
             <p class="money-note">
-              <span>Enter pasa al valor y después al renglón siguiente. Cada renglón se guarda como un ítem del rubro.</span>
+              <span>Enter pasa al valor y después al renglón siguiente. Cada renglón se guarda como un ítem{{ soloHonorarios ? '' : ' del rubro' }}.</span>
               <span>Un renglón sin valor queda como título (ej: "Dormitorio de mujeres:"), sin sumar.</span>
             </p>
           </div>
 
           <!-- Números: la cuenta costo + adicional → valor final -->
-          <fieldset v-if="!modoVarios" class="item-form__money">
+          <div v-if="soloHonorarios && !modoVarios" class="item-form__row">
+            <div class="field-group">
+              <label class="label">Monto</label>
+              <MontoField v-model="formItem.valor" :class="{ 'field--error': errItem.valor }" placeholder="0" @input="delete errItem.valor" />
+              <span v-if="errItem.valor" class="field-error">{{ errItem.valor }}</span>
+            </div>
+          </div>
+          <fieldset v-if="!soloHonorarios && !modoVarios" class="item-form__money">
             <div class="money-row">
               <div class="field-group">
                 <label class="label">Costo del proveedor</label>
@@ -293,7 +304,7 @@
           <div v-if="!modoVarios" class="item-form__row">
             <div class="field-group">
               <label class="label">Detalle <span class="label-opt">(opcional)</span></label>
-              <textarea v-model="formItem.detalle" rows="3" class="field field--area" placeholder="Ej: Demolición y contrapiso. Enter para otro renglón"></textarea>
+              <textarea v-model="formItem.detalle" rows="3" class="field field--area" :placeholder="soloHonorarios ? 'Ej: Pago a cuenta' : 'Ej: Demolición y contrapiso. Enter para otro renglón'"></textarea>
             </div>
             <div class="field-group">
               <label class="label">Notas <span class="label-opt">(opcional, interno)</span></label>
@@ -322,18 +333,18 @@
         <table v-else class="table" :style="{ zoom: zoom / 100 }">
           <thead>
             <tr>
-              <th style="width: 210px">Rubro</th>
-              <th style="width: 190px">Proveedor</th>
+              <th v-if="!soloHonorarios" style="width: 210px">Rubro</th>
+              <th v-if="!soloHonorarios" style="width: 190px">Proveedor</th>
               <th>Detalle</th>
-              <th class="num" style="width: 140px">Valor final</th>
+              <th class="num" style="width: 140px">{{ soloHonorarios ? 'Monto' : 'Valor final' }}</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             <template v-for="(fila, i) in filasPresupuesto" :key="fila.tipo === 'item' ? fila.it.id : `sub-${i}`">
               <tr v-if="fila.tipo === 'item'" :class="{ 'row--editando': editandoItemId === fila.it.id, 'row--repite': fila.repite, 'row--apagado': !fila.it.incluido }" :title="tituloFormulas(fila.it)">
-                <td class="cell-strong cell-nowrap">{{ fila.repite ? '' : fila.it.rubro?.nombre || '—' }}</td>
-                <td class="cell-muted cell-nowrap">{{ fila.repite ? '' : fila.it.proveedor?.nombre || '—' }}</td>
+                <td v-if="!soloHonorarios" class="cell-strong cell-nowrap">{{ fila.repite ? '' : fila.it.rubro?.nombre || '—' }}</td>
+                <td v-if="!soloHonorarios" class="cell-muted cell-nowrap">{{ fila.repite ? '' : fila.it.proveedor?.nombre || '—' }}</td>
                 <td class="cell-muted cell-lineas">{{ fila.it.detalle || '—' }}</td>
                 <td class="num monto">{{ fila.it.incluido ? fmt(fila.it.valor_final_ars) : Number(fila.it.valor_final) ? fmt(fila.it.valor_final) : '—' }}</td>
                 <td class="cell-acciones">
@@ -363,28 +374,28 @@
           </tbody>
           <tfoot>
             <tr v-if="!sinHonorarios(obra)">
-              <td colspan="3" class="cell-total-label">Subtotal</td>
+              <td :colspan="soloHonorarios ? 1 : 3" class="cell-total-label">Subtotal</td>
               <td class="num monto">{{ fmt(totalValorFinal) }}</td>
               <td></td>
             </tr>
             <tr v-if="!sinHonorarios(obra)">
-              <td colspan="3" class="cell-total-label">{{ labelHonorarios(obra) }}</td>
+              <td :colspan="soloHonorarios ? 1 : 3" class="cell-total-label">{{ labelHonorarios(obra) }}</td>
               <td class="num monto monto--accent">{{ fmt(totalHonorarios) }}</td>
               <td></td>
             </tr>
             <tr>
-              <td colspan="3" class="cell-total-label">Total</td>
+              <td :colspan="soloHonorarios ? 1 : 3" class="cell-total-label">Total</td>
               <td class="num monto cell-total">{{ fmt(totalPresupuesto) }}</td>
               <td></td>
             </tr>
             <template v-if="totalCobros">
               <tr>
-                <td colspan="3" class="cell-total-label">Pagado a cuenta</td>
+                <td :colspan="soloHonorarios ? 1 : 3" class="cell-total-label">Pagado a cuenta</td>
                 <td class="num monto monto--pos">{{ fmt(totalCobros) }}</td>
                 <td></td>
               </tr>
               <tr>
-                <td colspan="3" class="cell-total-label">Saldo</td>
+                <td :colspan="soloHonorarios ? 1 : 3" class="cell-total-label">Saldo</td>
                 <td class="num monto cell-total">{{ fmt(totalPresupuesto - totalCobros) }}</td>
                 <td></td>
               </tr>
@@ -620,15 +631,25 @@ let obraId = route.params.id
 
 // Tabs internos: Caja / Presupuesto / Retiros
 const tab = ref('caja')
-const tabs = [
-  { id: 'caja', label: 'Caja' },
-  { id: 'presupuesto', label: 'Presupuesto' },
-  { id: 'deuda', label: 'Proveedores' },
-  { id: 'retiros', label: 'Retiros' },
-]
+const tabs = computed(() => {
+  if (soloHonorarios.value) {
+    return [
+      { id: 'presupuesto', label: 'Honorarios' },
+      { id: 'caja', label: 'Caja' },
+      ...(retiros.value.length ? [{ id: 'retiros', label: 'Retiros' }] : []),
+    ]
+  }
+  return [
+    { id: 'caja', label: 'Caja' },
+    { id: 'presupuesto', label: 'Presupuesto' },
+    { id: 'deuda', label: 'Proveedores' },
+    { id: 'retiros', label: 'Retiros' },
+  ]
+})
 
 // ─── Estado cargado de la DB ───────────────────────────────────────────────
 const obra = ref({ id: obraId, nombre_direccion: '', estado: 'activa', cliente: null })
+const soloHonorarios = computed(() => !!obra.value.solo_honorarios)
 const controlRaw = ref(null)
 const movimientos = ref([])
 const items = ref([])
@@ -640,6 +661,7 @@ const cargando = ref(true)
 async function cargarObra() {
   obra.value = await db.getObra(obraId)
   obraId = obra.value.id
+  if (soloHonorarios.value) tab.value = 'presupuesto'
 }
 async function cargarControl() {
   controlRaw.value = await db.getControl(obraId)
@@ -840,6 +862,7 @@ function esPositivo(n) {
 const itemsOrdenados = computed(() =>
   [...items.value].sort(
     (a, b) =>
+      (soloHonorarios.value && (a.created_at || '').localeCompare(b.created_at || '')) ||
       (a.rubro?.nombre || '').localeCompare(b.rubro?.nombre || '') ||
       (a.proveedor?.nombre || '').localeCompare(b.proveedor?.nombre || '') ||
       (a.created_at || '').localeCompare(b.created_at || ''),
@@ -849,9 +872,10 @@ const itemsOrdenados = computed(() =>
 // Filas de la tabla con subtotal por rubro intercalado. Si un ítem repite el rubro y el
 // proveedor del renglón anterior, no se vuelven a mostrar (repite: true).
 const filasPresupuesto = computed(() =>
-  agruparPorRubro(itemsOrdenados.value).map((fila, i, filas) => {
+  (soloHonorarios.value ? itemsOrdenados.value.map((it) => ({ tipo: 'item', it })) : agruparPorRubro(itemsOrdenados.value)).map((fila, i, filas) => {
     const prev = filas[i - 1]
     const repite =
+      !soloHonorarios.value &&
       fila.tipo === 'item' &&
       prev?.tipo === 'item' &&
       prev.it.rubro_id === fila.it.rubro_id &&
@@ -1016,7 +1040,7 @@ function siguienteFilaVarios(i) {
 async function guardarVarios() {
   Object.keys(errItem).forEach((k) => delete errItem[k])
   const filas = filasVarios.value.filter((f) => f.detalle.trim() || evaluarFormula(f.valor))
-  if (!formItem.rubro.trim()) errItem.rubro = 'Elegí o escribí un rubro.'
+  if (!soloHonorarios.value && !formItem.rubro.trim()) errItem.rubro = 'Elegí o escribí un rubro.'
   if (!filas.length) errItem.varios = 'Cargá al menos un renglón.'
   if (Object.keys(errItem).length) return
 
@@ -1091,16 +1115,16 @@ function cancelarItem() {
 async function agregarItem() {
   if (modoVarios.value && !editandoItemId.value) return guardarVarios()
   Object.keys(errItem).forEach((k) => delete errItem[k])
-  if (!formItem.rubro.trim()) errItem.rubro = 'Elegí o escribí un rubro.'
+  if (!soloHonorarios.value && !formItem.rubro.trim()) errItem.rubro = 'Elegí o escribí un rubro.'
   if (formItem.incluido && !(evaluarFormula(formItem.valor) > 0)) errItem.valor = 'Ingresá un valor mayor a cero.'
   if (Object.keys(errItem).length) return
 
   guardandoItem.value = true
   try {
     const rubroId = await db.resolverRubroId(formItem.rubro)
-    const costo = evaluarFormula(formItem.costo) || 0
     const final = evaluarFormula(formItem.valor) || 0
-    const presupuesto = presupuestoItem.value
+    const costo = soloHonorarios.value ? final : evaluarFormula(formItem.costo) || 0
+    const presupuesto = soloHonorarios.value ? final : presupuestoItem.value
     const payload = {
       rubro_id: rubroId,
       proveedor_id: formItem.proveedorId || null,
@@ -1108,8 +1132,8 @@ async function agregarItem() {
       valor_proveedor: costo,
       valor_presupuesto: presupuesto,
       valor_final: final,
-      formula_costo: formulaDe(formItem.costo),
-      formula_adicional: formItem.adicionalOn ? formulaDe(formItem.adicional) : null,
+      formula_costo: formulaDe(soloHonorarios.value ? formItem.valor : formItem.costo),
+      formula_adicional: !soloHonorarios.value && formItem.adicionalOn ? formulaDe(formItem.adicional) : null,
       formula_final: formulaDe(formItem.valor),
       notas: formItem.notas.trim() || null,
       moneda: 'ARS',

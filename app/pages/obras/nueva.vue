@@ -34,7 +34,12 @@
           <DateField v-model="form.fecha" />
         </div>
 
-        <div class="field-group field-group--full">
+        <div class="field-group">
+          <label class="label">Tipo</label>
+          <SelectField v-model="form.tipo" :options="TIPOS_OBRA" />
+        </div>
+
+        <div v-if="form.tipo === 'obra'" class="field-group field-group--full">
           <label class="label">Quién retira</label>
           <div class="socias">
             <div v-for="s in SOCIAS" :key="s.key" class="socia">
@@ -61,6 +66,7 @@
 
 <script setup>
 import { SOCIAS, repartoParejo } from '~/composables/useSocias'
+import { TIPOS_OBRA } from '~/composables/useFormato'
 
 const { getClientes, crearObra } = useDb()
 
@@ -71,6 +77,7 @@ const form = reactive({
   clienteId: '',
   nombre: '',
   fecha: '',
+  tipo: 'obra',
   retira: { nancy: true, sol: true, jessica: false },
 })
 
@@ -108,6 +115,7 @@ async function crear() {
       cliente_id: form.clienteId,
       nombre_direccion: form.nombre.trim(),
       fecha_inicio: form.fecha || null,
+      ...(form.tipo === 'honorarios' ? { solo_honorarios: true, honorario_override: 0 } : {}),
       ...socias,
     })
     navigateTo('/')

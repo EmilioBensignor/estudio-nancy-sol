@@ -2,6 +2,14 @@
 
 Cambios ya aplicados, del más nuevo al más viejo. No es contexto de arranque: se lee cuando el tema vuelve. Las reglas vigentes viven en `CLAUDE.md`.
 
+## Obra de solo honorarios (2026-12-22)
+
+Pedido del estudio para "Paraguay HONORARIOS". Se elige en Configuración o al crear la obra (Tipo → Solo honorarios).
+
+- Columna `obras.solo_honorarios` (migración 025). Guarda además `honorario_override = 0`, así las views no suman el 15%.
+- La obra muestra solo los tabs Honorarios y Caja (Retiros aparece si ya tenía). Sin rubro, proveedor, Control ni porcentaje, en pantalla y PDF.
+- El monto se guarda como costo y valor final. Rubro y proveedor cargados antes se conservan, así que volver a "Obra con presupuesto" no pierde nada.
+
 ## Honorario fijo y PDF solo con totales (2026-12-15)
 
 Pedido de Nancy para Paraguay.

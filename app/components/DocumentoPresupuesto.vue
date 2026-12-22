@@ -29,8 +29,8 @@
       <thead>
         <tr class="doc__page-gap" aria-hidden="true"><th :colspan="totalColumnas"></th></tr>
         <tr>
-          <th class="col-rubro">Rubro</th>
-          <th v-if="mostrarProveedor" class="col-prov">Proveedor</th>
+          <th v-if="!soloHonorarios" class="col-rubro">Rubro</th>
+          <th v-if="conProveedor" class="col-prov">Proveedor</th>
           <th class="col-detalle">Detalle</th>
           <th v-if="conTotales" class="col-num">{{ conValores ? 'Valor' : '' }}</th>
         </tr>
@@ -38,37 +38,37 @@
       <tbody>
         <template v-for="(fila, i) in filas" :key="fila.tipo === 'item' ? fila.it.id : `sub-${i}`">
           <tr v-if="fila.tipo === 'item'">
-            <td class="col-rubro">{{ fila.it.rubro?.nombre || '—' }}</td>
-            <td v-if="mostrarProveedor" class="col-prov">{{ fila.it.proveedor?.nombre || '—' }}</td>
+            <td v-if="!soloHonorarios" class="col-rubro">{{ fila.it.rubro?.nombre || '—' }}</td>
+            <td v-if="conProveedor" class="col-prov">{{ fila.it.proveedor?.nombre || '—' }}</td>
             <td class="col-detalle">{{ fila.it.detalle }}</td>
             <td v-if="conTotales" class="col-num mono">{{ conValores && fila.it.incluido ? fmt(fila.it.valor_final_ars) : '' }}</td>
           </tr>
           <tr v-else class="doc__subtotal">
-            <td :colspan="mostrarProveedor ? 3 : 2" class="doc__subtotal-label">Subtotal {{ fila.rubro }}</td>
+            <td :colspan="columnasTexto" class="doc__subtotal-label">Subtotal {{ fila.rubro }}</td>
             <td class="col-num mono">{{ fmt(fila.valor) }}</td>
           </tr>
         </template>
       </tbody>
       <tbody v-if="conTotales" class="doc__totales">
         <tr v-if="!sinHonorarios(obra)">
-          <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Subtotal</td>
+          <td :colspan="columnasTexto" class="doc__total-label">Subtotal</td>
           <td class="col-num mono">{{ fmt(totalValor) }}</td>
         </tr>
         <tr v-if="!sinHonorarios(obra)">
-          <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">{{ labelHonorarios(obra) }}</td>
+          <td :colspan="columnasTexto" class="doc__total-label">{{ labelHonorarios(obra) }}</td>
           <td class="col-num mono">{{ fmt(totalHonorarios) }}</td>
         </tr>
         <tr>
-          <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Total</td>
+          <td :colspan="columnasTexto" class="doc__total-label">Total</td>
           <td class="col-num mono doc__total-value">{{ fmt(totalGeneral) }}</td>
         </tr>
         <template v-if="pagado">
           <tr>
-            <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Pagado a cuenta</td>
+            <td :colspan="columnasTexto" class="doc__total-label">Pagado a cuenta</td>
             <td class="col-num mono">{{ fmt(pagado) }}</td>
           </tr>
           <tr>
-            <td :colspan="mostrarProveedor ? 3 : 2" class="doc__total-label">Saldo</td>
+            <td :colspan="columnasTexto" class="doc__total-label">Saldo</td>
             <td class="col-num mono doc__total-value">{{ fmt(saldo) }}</td>
           </tr>
         </template>
@@ -106,6 +106,9 @@ const props = defineProps({
   pagado: { type: Number, default: 0 },
 })
 
+const soloHonorarios = computed(() => !!props.obra?.solo_honorarios)
+const conProveedor = computed(() => props.mostrarProveedor && !soloHonorarios.value)
+const columnasTexto = computed(() => (soloHonorarios.value ? 1 : 2) + Number(conProveedor.value))
 const conValores = computed(() => props.montos === 'todos')
 const conTotales = computed(() => props.montos !== 'ninguno')
 
@@ -114,6 +117,7 @@ const conTotales = computed(() => props.montos !== 'ninguno')
 const itemsOrdenados = computed(() =>
   [...props.items].sort(
     (a, b) =>
+      (soloHonorarios.value && (a.created_at || '').localeCompare(b.created_at || '')) ||
       (a.rubro?.nombre || '').localeCompare(b.rubro?.nombre || '') ||
       (a.created_at || '').localeCompare(b.created_at || ''),
   ),
@@ -121,12 +125,12 @@ const itemsOrdenados = computed(() =>
 
 // Filas con subtotal por rubro intercalado; sin subtotales queda solo la lista de items.
 const filas = computed(() =>
-  props.mostrarSubtotales && conValores.value
+  props.mostrarSubtotales && conValores.value && !soloHonorarios.value
     ? agruparPorRubro(itemsOrdenados.value)
     : itemsOrdenados.value.map((it) => ({ tipo: 'item', it })),
 )
 
-const totalColumnas = computed(() => 2 + Number(props.mostrarProveedor) + Number(conTotales.value))
+const totalColumnas = computed(() => columnasTexto.value + Number(conTotales.value))
 
 const hoy = new Date()
 const fechaEmision = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`

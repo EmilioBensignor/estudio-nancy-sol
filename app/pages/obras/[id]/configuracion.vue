@@ -32,13 +32,17 @@
             <label class="label">Estado</label>
             <SelectField v-model="form.estado" :options="opcionesEstado" />
           </div>
+          <div class="field-group">
+            <label class="label">Tipo</label>
+            <SelectField v-model="form.tipo" :options="TIPOS_OBRA" />
+          </div>
         </div>
       </section>
 
       <div class="divider"></div>
 
       <!-- Cálculo -->
-      <section class="group">
+      <section v-if="form.tipo === 'obra'" class="group">
         <div class="group__head">
           <h2 class="group__title">Cálculo</h2>
           <p class="group__sub">Honorario de esta obra</p>
@@ -62,10 +66,10 @@
         </div>
       </section>
 
-      <div class="divider"></div>
+      <div v-if="form.tipo === 'obra'" class="divider"></div>
 
       <!-- Reparto -->
-      <section class="group">
+      <section v-if="form.tipo === 'obra'" class="group">
         <div class="group__head">
           <h2 class="group__title">Retiros</h2>
           <p class="group__sub">Quién retira en esta obra y en qué proporción</p>
@@ -114,7 +118,7 @@
 
 <script setup>
 import { SOCIAS, repartoParejo } from '~/composables/useSocias'
-import { sinHonorarios } from '~/composables/useFormato'
+import { sinHonorarios, TIPOS_OBRA } from '~/composables/useFormato'
 
 const route = useRoute()
 const { getObra, actualizarObra, getSettings, contarUsosDeObra, eliminarObra } = useDb()
@@ -126,6 +130,7 @@ const cargando = ref(true)
 const form = reactive({
   nombre: '',
   estado: 'activa',
+  tipo: 'obra',
   tipoHonorario: 'porcentaje',
   honorario: '15',
   honorarioFijo: '',
@@ -173,8 +178,9 @@ onMounted(async () => {
     form.estado = o.estado
     // Si la obra tiene override usa ese, sino muestra el default de settings
     form.honorario = aPct(o.honorario_override, aPct(settings?.honorario_default, '15'))
+    form.tipo = o.solo_honorarios ? 'honorarios' : 'obra'
     if (sinHonorarios(o)) {
-      form.tipoHonorario = 'sin'
+      form.tipoHonorario = o.solo_honorarios ? 'porcentaje' : 'sin'
       form.honorario = aPct(settings?.honorario_default, '15')
     }
     if (o.honorario_fijo != null) {
@@ -236,10 +242,12 @@ async function eliminar() {
 async function guardar() {
   Object.keys(errors).forEach((k) => delete errors[k])
   if (!form.nombre.trim()) errors.nombre = 'Ingresá el nombre de la obra.'
-  const esFijo = form.tipoHonorario === 'fijo'
+  const soloHonorarios = form.tipo === 'honorarios'
+  const esFijo = !soloHonorarios && form.tipoHonorario === 'fijo'
   const honorarioFijo = esFijo ? evaluarFormula(form.honorarioFijo) : null
   if (esFijo && !(honorarioFijo > 0)) errors.honorario = 'Ingresá un monto mayor a cero.'
-  if (!activas.value.length) errors.split = 'Tiene que retirar al menos una persona.'
+  if (soloHonorarios) delete errors.split
+  else if (!activas.value.length) errors.split = 'Tiene que retirar al menos una persona.'
   else if (activas.value.reduce((a, s) => a + Number(form.split[s.key]), 0) !== 100) errors.split = 'El reparto debe sumar 100%.'
   if (Object.keys(errors).length) return
 
@@ -249,7 +257,8 @@ async function guardar() {
     await actualizarObra(obra.value.id, {
       nombre_direccion: form.nombre.trim(),
       estado: form.estado,
-      honorario_override: form.tipoHonorario === 'sin' ? 0 : form.honorario ? Number(form.honorario) / 100 : null,
+      solo_honorarios: soloHonorarios,
+      honorario_override: soloHonorarios || form.tipoHonorario === 'sin' ? 0 : form.honorario ? Number(form.honorario) / 100 : null,
       honorario_fijo: honorarioFijo,
       ...Object.fromEntries(
         SOCIAS.flatMap((s) => [
